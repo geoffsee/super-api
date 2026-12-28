@@ -1,0 +1,23 @@
+[package]
+name = "super-api-sdk-wasm"
+description = "Universal WebAssembly (wasm-bindgen + fetch) binding over super-api-sdk for Cloudflare Workers, browsers, Node.js, and Bun"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+js-sys = "0.3"
+serde = "1"
+serde_json = "1"
+super-api-sdk = { path = "../core", default-features = false }
+wasm-bindgen = ">=0.2.100, <=0.2.129"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Headers", "Request", "RequestInit", "Response"] }
+
+[lints]
+workspace = true

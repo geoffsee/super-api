@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  rust-and-bindings:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Rust format, clippy, and core tests
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace
+
+      - name: Build shared FFI library and generate UniFFI bindings
+        run: |
+          cargo build -p super-api-sdk-ffi --release
+          cargo run -p super-api-sdk-ffi --bin uniffi-bindgen -- generate \
+            --library target/release/libsuper_api_sdk_ffi.so \
+            --language python --out-dir packages/python/src/super_api_sdk/_ffi
+          cargo run -p super-api-sdk-ffi --bin uniffi-bindgen -- generate \
+            --library target/release/libsuper_api_sdk_ffi.so \
+            --language kotlin --out-dir packages/kotlin/src/main/kotlin
+          cargo run -p super-api-sdk-ffi --bin uniffi-bindgen -- generate \
+            --library target/release/libsuper_api_sdk_ffi.so \
+            --language ruby --out-dir packages/ruby/lib/super_api_sdk
+          cp target/release/libsuper_api_sdk_ffi.so packages/python/src/super_api_sdk/_ffi/
+
+      - name: Test Python UniFFI binding
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: PYTHONPATH=packages/python/src python3 -m unittest discover -s packages/python/tests -v
+
+      - name: Test Go CGo binding
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - run: |
+          cd packages/go
+          CGO_LDFLAGS="-L${{ github.workspace }}/target/release -Wl,-rpath,${{ github.workspace }}/target/release" \
+            go test -v ./...
+
+      - name: Build Wasm bundle and test TypeScript SDK
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: |
+          curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+          wasm-pack build crates/wasm --target nodejs --out-dir ../../packages/typescript/wasm-pkg
+          cd packages/typescript
+          npm install --no-audit --no-fund
+          npm run build
+          npm test
+
+      - name: Verify Ruby syntax
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - run: |
+          ruby -c packages/ruby/lib/super_api_sdk.rb
+          ruby -c packages/ruby/lib/super_api_sdk/super_api_sdk_ffi.rb

@@ -1,0 +1,38 @@
+{
+  "name": "@geoffsee/super-api",
+  "version": "0.1.0",
+  "description": "TypeScript/JavaScript SDK for super-api backed by the shared Rust core (NAPI-RS + WebAssembly)",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "wasm-pkg",
+    "napi-pkg",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/geoffsee/super-api-sdk.git",
+    "directory": "packages/typescript"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "public"
+  },
+  "scripts": {
+    "build:wasm": "wasm-pack build ../../crates/wasm --target nodejs --out-dir ../../packages/typescript/wasm-pkg",
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test test/client.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2"
+  }
+}

@@ -1,0 +1,181 @@
+name: Release Polyglot SDK to GitHub Packages
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version tag (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build-native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-x86_64
+            lib_ext: so
+            jna_dir: linux-x86-64
+          - os: macos-14
+            target: darwin-arm64
+            lib_ext: dylib
+            jna_dir: darwin-aarch64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build Rust FFI and NAPI-RS shared libraries
+        run: |
+          cargo build -p super-api-sdk-ffi -p super-api-sdk-napi --release
+          mkdir -p dist-native/${{ matrix.target }}
+          cp target/release/libsuper_api_sdk_ffi.${{ matrix.lib_ext }} dist-native/${{ matrix.target }}/
+          cp target/release/libsuper_api_sdk_napi.${{ matrix.lib_ext }} dist-native/${{ matrix.target }}/super_api_sdk_napi.${{ matrix.target }}.node
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.target }}
+          path: dist-native/${{ matrix.target }}
+
+  publish-npm:
+    needs: build-native
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@geoffsee"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: packages/typescript/napi-pkg
+
+      - name: Build Wasm + TypeScript and publish @geoffsee/super-api to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="${GITHUB_REF_NAME:-${{ inputs.version }}}"
+          VERSION="${VERSION#v}"
+          curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+          wasm-pack build crates/wasm --target nodejs --out-dir ../../packages/typescript/wasm-pkg
+          cd packages/typescript
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          npm install --no-audit --no-fund
+          npm run build
+          npm test
+          npm publish
+
+  publish-maven-kotlin:
+    needs: build-native
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: native-artifacts
+
+      - name: Generate Kotlin UniFFI sources, bundle JNA libs, and publish to GitHub Packages Maven
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SDK_VERSION: ${{ github.ref_name || inputs.version }}
+        run: |
+          cargo run -p super-api-sdk-ffi --bin uniffi-bindgen -- generate \
+            --library native-artifacts/native-linux-x86_64/libsuper_api_sdk_ffi.so \
+            --language kotlin --out-dir packages/kotlin/src/main/kotlin
+          mkdir -p packages/kotlin/src/main/resources/linux-x86-64
+          mkdir -p packages/kotlin/src/main/resources/darwin-aarch64
+          cp native-artifacts/native-linux-x86_64/libsuper_api_sdk_ffi.so packages/kotlin/src/main/resources/linux-x86-64/
+          cp native-artifacts/native-darwin-arm64/libsuper_api_sdk_ffi.dylib packages/kotlin/src/main/resources/darwin-aarch64/
+          cd packages/kotlin
+          gradle publish
+
+  publish-rubygems:
+    needs: build-native
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: native-artifacts
+
+      - name: Build and push super_api_sdk gem to GitHub Packages RubyGems
+        env:
+          GEM_HOST_API_KEY: "Bearer ${{ secrets.GITHUB_TOKEN }}"
+          SDK_VERSION: ${{ github.ref_name || inputs.version }}
+        run: |
+          cargo run -p super-api-sdk-ffi --bin uniffi-bindgen -- generate \
+            --library native-artifacts/native-linux-x86_64/libsuper_api_sdk_ffi.so \
+            --language ruby --out-dir packages/ruby/lib/super_api_sdk
+          cp native-artifacts/native-linux-x86_64/libsuper_api_sdk_ffi.so packages/ruby/lib/super_api_sdk/
+          cd packages/ruby
+          gem build super_api_sdk.gemspec
+          gem push --host https://rubygems.pkg.github.com/geoffsee super_api_sdk-*.gem
+
+  publish-github-release:
+    needs: build-native
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: native-artifacts
+
+      - name: Build Python package and publish GitHub Release with Python/Go/Rust artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME:-${{ inputs.version }}}"
+          cargo run -p super-api-sdk-ffi --bin uniffi-bindgen -- generate \
+            --library native-artifacts/native-linux-x86_64/libsuper_api_sdk_ffi.so \
+            --language python --out-dir packages/python/src/super_api_sdk/_ffi
+          cp native-artifacts/native-linux-x86_64/libsuper_api_sdk_ffi.so packages/python/src/super_api_sdk/_ffi/
+          python3 -m pip install --upgrade build
+          python3 -m build packages/python --outdir release-assets/
+          tar -czf release-assets/libsuper_api_sdk_ffi-linux-x86_64.tar.gz -C native-artifacts/native-linux-x86_64 libsuper_api_sdk_ffi.so
+          tar -czf release-assets/libsuper_api_sdk_ffi-darwin-arm64.tar.gz -C native-artifacts/native-darwin-arm64 libsuper_api_sdk_ffi.dylib
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* --title "$TAG" --generate-notes
+          fi

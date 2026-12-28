@@ -1,0 +1,25 @@
+[package]
+name = "super-api-sdk"
+description = "Shared Rust core SDK for super-api control-plane, data-plane, and MCP APIs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["native"]
+native = ["dep:reqwest", "dep:tokio"]
+
+[dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "charset", "http2"], optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "time"], optional = true }
+url = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "net", "io-util", "rt-multi-thread"] }
+
+[lints]
+workspace = true
