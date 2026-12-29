@@ -11,6 +11,9 @@
 
 $ErrorActionPreference = "Stop"
 
+# Ensure TLS 1.2+ on Windows PowerShell 5.1.
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+
 $Repo = if ($env:SUPER_API_CTL_REPO) { $env:SUPER_API_CTL_REPO } else { "geoffsee/super-api" }
 $Version = if ($env:SUPER_API_CTL_VERSION) { $env:SUPER_API_CTL_VERSION } else { "latest" }
 $InstallDir = if ($env:SUPER_API_CTL_INSTALL_DIR) { $env:SUPER_API_CTL_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "super-api\bin" }
@@ -21,16 +24,32 @@ if ([Environment]::Is64BitOperatingSystem -eq $false) {
     throw "Unsupported Windows architecture: 64-bit Windows is required."
 }
 
+if ($Repo -notmatch '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\z' -or $Repo.Contains("..")) {
+    throw "Invalid repository format: '$Repo' (expected owner/repo)."
+}
+
 if ($Version -eq "latest") {
-    $Release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ "User-Agent" = "super-api-ctl-installer" }
-    $Tag = $Release.tag_name
+    # Resolve via GitHub redirect to avoid unauthenticated API rate limits.
+    $Request = [System.Net.HttpWebRequest]::Create("https://github.com/$Repo/releases/latest")
+    $Request.AllowAutoRedirect = $true
+    $Request.UserAgent = "super-api-ctl-installer"
+    $Response = $Request.GetResponse()
+    try {
+        $FinalUri = $Response.ResponseUri.AbsoluteUri
+    } finally {
+        $Response.Close()
+    }
+    $Tag = ($FinalUri -split '/')[-1]
+    if (-not $Tag -or $Tag -eq "releases" -or $Tag -eq "latest") {
+        throw "No published releases found in https://github.com/$Repo/releases."
+    }
 } elseif ($Version.StartsWith("v")) {
     $Tag = $Version
 } else {
     $Tag = "v$Version"
 }
 
-if (-not $Tag -or $Tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+') {
+if (-not $Tag -or $Tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?\z') {
     throw "Failed to resolve a valid release tag from https://github.com/$Repo/releases (got '$Tag')."
 }
 
@@ -78,15 +97,26 @@ try {
 
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
     $DestBin = Join-Path $InstallDir $BinName
-    Copy-Item -Path $ExtractedBin -Destination $DestBin -Force
+    $StagedBin = Join-Path $InstallDir (".$BinName.tmp." + [System.Guid]::NewGuid().ToString("N"))
+    Copy-Item -Path $ExtractedBin -Destination $StagedBin -Force
+    try {
+        Move-Item -Path $StagedBin -Destination $DestBin -Force
+    } catch {
+        # Fallback if the existing binary is locked/running on Windows.
+        $OldBin = "$DestBin.old"
+        if (Test-Path -Path $OldBin) { Remove-Item -Path $OldBin -Force -ErrorAction SilentlyContinue }
+        if (Test-Path -Path $DestBin) { Move-Item -Path $DestBin -Destination $OldBin -Force }
+        Move-Item -Path $StagedBin -Destination $DestBin -Force
+    }
 
     Write-Host "Installed super-api-ctl to $DestBin"
     & $DestBin --version
 
     $UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
-    $PathEntries = if ($UserPath) { $UserPath -split ';' } else { @() }
+    $PathEntries = if ($UserPath) { ($UserPath -split ';') | Where-Object { $_ -ne "" } } else { @() }
     if ($PathEntries -notcontains $InstallDir) {
-        $NewPath = if ($UserPath) { "$UserPath;$InstallDir" } else { $InstallDir }
+        $TrimmedPath = if ($UserPath) { $UserPath.TrimEnd(';') } else { "" }
+        $NewPath = if ($TrimmedPath) { "$TrimmedPath;$InstallDir" } else { $InstallDir }
         [Environment]::SetEnvironmentVariable("Path", $NewPath, "User")
         Write-Host "Added $InstallDir to your User PATH. Restart your terminal to use super-api-ctl."
     }

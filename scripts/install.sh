@@ -16,14 +16,45 @@ REPO="${SUPER_API_CTL_REPO:-geoffsee/super-api}"
 VERSION="${SUPER_API_CTL_VERSION:-latest}"
 INSTALL_DIR="${SUPER_API_CTL_INSTALL_DIR:-${HOME}/.local/bin}"
 BIN_NAME="super-api-ctl"
+TMPDIR=""
+TMP_BIN=""
 
 err() {
     printf 'error: %s\n' "$*" >&2
     exit 1
 }
 
+cleanup() {
+    if [ -n "${TMP_BIN:-}" ] && [ -e "$TMP_BIN" ]; then
+        rm -f "$TMP_BIN"
+    fi
+    if [ -n "${TMPDIR:-}" ] && [ -d "$TMPDIR" ]; then
+        rm -rf "$TMPDIR"
+    fi
+}
+
 need_cmd() {
     command -v "$1" >/dev/null 2>&1 || err "required command not found: $1"
+}
+
+validate_repo() {
+    awk 'BEGIN { exit !(ARGV[1] ~ /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/) }' "$1" \
+        || err "invalid repository format: $1 (expected owner/repo)"
+    case "$1" in
+        *..* | ./* | */. | */../*)
+            err "invalid repository format: $1"
+            ;;
+    esac
+}
+
+validate_tag() {
+    case "$1" in
+        "" | *[!0-9A-Za-z.-]* | *..*)
+            err "invalid release tag: $1"
+            ;;
+    esac
+    awk 'BEGIN { exit !(ARGV[1] ~ /^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$/) }' "$1" \
+        || err "invalid release tag: $1"
 }
 
 detect_target() {
@@ -58,7 +89,7 @@ resolve_tag() {
             *)  tag="v$VERSION" ;;
         esac
     else
-        effective_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/${REPO}/releases/latest")" \
+        effective_url="$(curl --proto '=https' --tlsv1.2 -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/${REPO}/releases/latest")" \
             || err "failed to resolve latest release from https://github.com/${REPO}/releases/latest"
         tag="${effective_url##*/}"
         if [ -z "$tag" ] || [ "$tag" = "releases" ] || [ "$tag" = "latest" ]; then
@@ -66,22 +97,16 @@ resolve_tag() {
         fi
     fi
 
-    case "$tag" in
-        v[0-9]*.[0-9]*.[0-9]*)
-            printf '%s\n' "$tag"
-            ;;
-        *)
-            err "invalid release tag resolved: ${tag}"
-            ;;
-    esac
+    validate_tag "$tag"
+    printf '%s\n' "$tag"
 }
 
 compute_sha256() {
     file="$1"
     if command -v sha256sum >/dev/null 2>&1; then
-        sha256sum "$file" | awk '{print $1}'
+        sha256sum "$file" | awk '{print tolower($1)}'
     elif command -v shasum >/dev/null 2>&1; then
-        shasum -a 256 "$file" | awk '{print $1}'
+        shasum -a 256 "$file" | awk '{print tolower($1)}'
     else
         err "neither sha256sum nor shasum is installed; cannot verify download integrity"
     fi
@@ -93,37 +118,55 @@ main() {
     need_cmd mktemp
     need_cmd awk
 
+    validate_repo "$REPO"
     target="$(detect_target)"
     tag="$(resolve_tag)"
     archive="${BIN_NAME}-${tag}-${target}.tar.gz"
     checksums="${BIN_NAME}-SHA256SUMS.txt"
     base_url="https://github.com/${REPO}/releases/download/${tag}"
 
-    tmpdir="$(mktemp -d)"
-    trap 'rm -rf "$tmpdir"' EXIT INT TERM
+    trap cleanup EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+
+    TMPDIR="$(mktemp -d)"
 
     printf 'Downloading %s (%s, %s)...\n' "$BIN_NAME" "$tag" "$target"
-    curl --proto '=https' --tlsv1.2 -fsSL "${base_url}/${archive}" -o "${tmpdir}/${archive}" \
+    curl --proto '=https' --tlsv1.2 -fsSL "${base_url}/${archive}" -o "${TMPDIR}/${archive}" \
         || err "failed to download ${base_url}/${archive}"
-    curl --proto '=https' --tlsv1.2 -fsSL "${base_url}/${checksums}" -o "${tmpdir}/${checksums}" \
+    curl --proto '=https' --tlsv1.2 -fsSL "${base_url}/${checksums}" -o "${TMPDIR}/${checksums}" \
         || err "failed to download ${base_url}/${checksums}"
 
-    expected="$(awk -v name="$archive" '$2 == name || $2 == ("./" name) || $2 == ("*" name) { print $1; exit }' "${tmpdir}/${checksums}")"
+    expected="$(awk -v name="$archive" '
+        {
+            sub(/\r$/, "")
+            fname = $2
+            sub(/^\*/, "", fname)
+            sub(/^\.\//, "", fname)
+            if (fname == name) {
+                print tolower($1)
+                exit
+            }
+        }
+    ' "${TMPDIR}/${checksums}")"
     [ -n "$expected" ] || err "checksum entry for ${archive} not found in ${checksums}"
+    awk 'BEGIN { exit !(ARGV[1] ~ /^[0-9a-f]{64}$/) }' "$expected" \
+        || err "invalid SHA-256 format in ${checksums} for ${archive}"
 
-    actual="$(compute_sha256 "${tmpdir}/${archive}")"
+    actual="$(compute_sha256 "${TMPDIR}/${archive}")"
     if [ "$actual" != "$expected" ]; then
         err "SHA-256 verification failed for ${archive} (expected ${expected}, got ${actual})"
     fi
 
-    tar -xzf "${tmpdir}/${archive}" -C "$tmpdir"
-    [ -f "${tmpdir}/${BIN_NAME}" ] || err "archive ${archive} did not contain ${BIN_NAME}"
+    tar -xzf "${TMPDIR}/${archive}" -C "$TMPDIR"
+    [ -f "${TMPDIR}/${BIN_NAME}" ] || err "archive ${archive} did not contain ${BIN_NAME}"
 
     mkdir -p "$INSTALL_DIR"
-    tmp_bin="${INSTALL_DIR}/.${BIN_NAME}.tmp.$$"
-    cp "${tmpdir}/${BIN_NAME}" "$tmp_bin"
-    chmod 0755 "$tmp_bin"
-    mv -f "$tmp_bin" "${INSTALL_DIR}/${BIN_NAME}"
+    TMP_BIN="$(mktemp "${INSTALL_DIR}/.${BIN_NAME}.tmp.XXXXXX")"
+    cp "${TMPDIR}/${BIN_NAME}" "$TMP_BIN"
+    chmod 0755 "$TMP_BIN"
+    mv -f "$TMP_BIN" "${INSTALL_DIR}/${BIN_NAME}"
+    TMP_BIN=""
 
     printf 'Installed %s to %s\n' "$BIN_NAME" "${INSTALL_DIR}/${BIN_NAME}"
     "${INSTALL_DIR}/${BIN_NAME}" --version || true
@@ -132,6 +175,7 @@ main() {
         *":${INSTALL_DIR}:"*) ;;
         *)
             printf '\nAdd %s to your PATH to run %s from anywhere:\n' "$INSTALL_DIR" "$BIN_NAME"
+            # shellcheck disable=SC2016
             printf '  export PATH="%s:$PATH"\n' "$INSTALL_DIR"
             ;;
     esac
