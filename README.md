@@ -12,23 +12,22 @@ This is the official public distribution repository for:
 
 Prebuilt binaries with SHA-256 verification are published to [GitHub Releases](https://github.com/geoffsee/super-api/releases).
 
-### macOS & Linux (`sh`)
+### macOS & Linux (`bash`)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/geoffsee/super-api/main/scripts/install.sh | sh
+curl -fsSL https://install.super-api.geoffsee.com/install.sh | bash
 ```
 
-Or pin a specific release / destination directory:
+Or pin a specific release:
 
 ```sh
-SUPER_API_CTL_VERSION=v0.1.0 SUPER_API_CTL_INSTALL_DIR="$HOME/.local/bin" \
-  curl -fsSL https://github.com/geoffsee/super-api/releases/latest/download/install.sh | sh
+curl -fsSL https://install.super-api.geoffsee.com/install.sh | bash -s -- v0.1.0
 ```
 
 ### Windows (PowerShell)
 
 ```powershell
-irm https://raw.githubusercontent.com/geoffsee/super-api/main/scripts/install.ps1 | iex
+irm https://install.super-api.geoffsee.com/install.ps1 | iex
 ```
 
 ### Supported Targets
