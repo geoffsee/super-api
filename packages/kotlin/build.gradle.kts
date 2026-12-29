@@ -27,7 +27,7 @@ publishing {
             pom {
                 name.set("super-api-sdk")
                 description.set("Kotlin/JVM SDK for super-api backed by the shared Rust core via UniFFI")
-                url.set("https://github.com/geoffsee/super-api-sdk")
+                url.set("https://github.com/geoffsee/super-api")
                 licenses {
                     license {
                         name.set("MIT License")
@@ -40,7 +40,7 @@ publishing {
     repositories {
         maven {
             name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/geoffsee/super-api-sdk")
+            url = uri("https://maven.pkg.github.com/geoffsee/super-api")
             credentials {
                 username = System.getenv("GITHUB_ACTOR") ?: ""
                 password = System.getenv("GITHUB_TOKEN") ?: ""

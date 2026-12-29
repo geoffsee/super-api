@@ -1,20 +1,92 @@
-# super-api-sdk
+# SUPER-API CLI & Polyglot SDK
+
+**One CLI + six language SDKs for [SUPER-API](https://console.super-api.geoffsee.com).**
+
+This is the official public distribution repository for:
+1. **`super-api-ctl`** — Prebuilt cross-platform CLI binaries (`macOS`, `Linux`, `Windows`) for authenticating (`auth login`/`whoami`/`logout`), scaffolding declarative manifests (`init`), validating and previewing remote drift (`validate`/`diff`), idempotently syncing manifests to the Control Plane (`sync`), and pulling live Console state back into Git (`pull`).
+2. **`super-api-sdk`** — The polyglot SDK (**TypeScript/JavaScript, Python, Go, Rust, Kotlin, and Ruby**) backed by a single compiled Rust protocol core.
+
+---
+
+## Install `super-api-ctl` CLI
+
+Prebuilt binaries with SHA-256 verification are published to [GitHub Releases](https://github.com/geoffsee/super-api/releases).
+
+### macOS & Linux (`sh`)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/geoffsee/super-api/main/scripts/install.sh | sh
+```
+
+Or pin a specific release / destination directory:
+
+```sh
+SUPER_API_CTL_VERSION=v0.1.0 SUPER_API_CTL_INSTALL_DIR="$HOME/.local/bin" \
+  curl -fsSL https://github.com/geoffsee/super-api/releases/latest/download/install.sh | sh
+```
+
+### Windows (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/geoffsee/super-api/main/scripts/install.ps1 | iex
+```
+
+### Supported Targets
+
+| Platform | Architecture | Release Asset |
+| --- | --- | --- |
+| macOS | Apple Silicon (`arm64`) | `super-api-ctl-<tag>-aarch64-apple-darwin.tar.gz` |
+| macOS | Intel (`x86_64`) | `super-api-ctl-<tag>-x86_64-apple-darwin.tar.gz` |
+| Linux (static musl) | `x86_64` | `super-api-ctl-<tag>-x86_64-unknown-linux-musl.tar.gz` |
+| Linux (static musl) | `aarch64` | `super-api-ctl-<tag>-aarch64-unknown-linux-musl.tar.gz` |
+| Windows | `x86_64` | `super-api-ctl-<tag>-x86_64-pc-windows-msvc.zip` |
+
+Every release includes `super-api-ctl-SHA256SUMS.txt` for verifying downloaded archives.
+
+### CLI Quickstart
+
+```sh
+# 1. Authenticate (browser OAuth 2.1 PKCE or scoped sapi_ PAT via stdin)
+super-api-ctl auth login
+# or headless/CI:
+printf '%s' "$SUPER_API_TOKEN" | super-api-ctl auth login --with-token
+super-api-ctl auth whoami
+
+# 2. Scaffold a declarative super-api.yaml manifest (or seed from OpenAPI)
+super-api-ctl init --project "My Gateway"
+super-api-ctl init --from-openapi ./openapi.yaml
+
+# 3. Validate offline and preview remote changes
+super-api-ctl validate super-api.yaml
+super-api-ctl diff super-api.yaml --exit-code
+
+# 4. Idempotently reconcile local YAML against the Control Plane
+super-api-ctl sync super-api.yaml --dry-run
+super-api-ctl sync super-api.yaml
+
+# 5. Export live Console changes back into deterministic super-api.yaml
+super-api-ctl pull --project proj_my_gateway --output super-api.yaml
+```
+
+---
+
+## Polyglot SDK (`super-api-sdk`)
 
 **One SDK. Six languages. Identical behavior from edge Workers to backend agents.**
 
-The official polyglot SDK for [**SUPER-API**](https://github.com/geoffsee/super-api) — call your gateway's aggregated APIs, invoke remote MCP tools, and manage projects, APIs, and team invites from **TypeScript/JavaScript, Python, Go, Rust, Kotlin, and Ruby** with zero hand-rolled HTTP plumbing.
+Call your gateway's aggregated APIs, invoke remote MCP tools, and manage projects, APIs, and team invites from **TypeScript/JavaScript, Python, Go, Rust, Kotlin, and Ruby** with zero hand-rolled HTTP plumbing.
 
-## Why use `super-api-sdk`?
+### Why use `super-api-sdk`?
 
 - **Built for AI agents and multi-language teams** — Whether your agent runs in Python, your app runs in TypeScript/Cloudflare Workers, and your services run in Go, Kotlin, Ruby, or Rust, every SDK executes the exact same compiled Rust protocol core. No subtle drift between languages.
 - **Remote MCP in two lines** — Discover and invoke Streamable HTTP MCP tools (`POST /mcp`) without managing JSON-RPC 2.0 envelopes, `MCP-Protocol-Version` headers, or error decoding.
-- **Typed policy & auth errors, never brittle status-code guessing** — Every RFC 9457 Problem Details response and `super-api` policy denial decodes into structured errors (`project_limit_reached`, `invite_email_mismatch`, `invite_expired`, `not_member`), and `401` responses expose parsed RFC 9728 `WWW-Authenticate` `resource_metadata` for OAuth discovery.
+- **Typed policy & auth errors, never brittle status-code guessing** — Every RFC 9457 Problem Details response and `super-api` policy denial decodes into structured errors (`project_limit_reached`, `api_limit_reached`, `invite_email_mismatch`, `invite_expired`, `not_member`), and `401` responses expose parsed RFC 9728 `WWW-Authenticate` `resource_metadata` for OAuth discovery.
 - **Drop-in `sapi_` PAT & OAuth 2.1 Bearer auth** — Pass a scoped Personal Access Token or OAuth token once; every Control Plane, Data Plane, and MCP call is authenticated automatically.
 - **Works in Cloudflare Workers, browsers, Node, and Bun** — The TypeScript package ships a universal WebAssembly + `fetch` core alongside native bindings, so it runs everywhere without polyfills.
 
 ---
 
-## 60-Second Quickstarts
+## 60-Second SDK Quickstarts
 
 ### TypeScript / JavaScript (Node, Bun, Cloudflare Workers, Browsers)
 
@@ -22,7 +94,7 @@ The official polyglot SDK for [**SUPER-API**](https://github.com/geoffsee/super-
 import { SuperApiClient, SuperApiError } from "@geoffsee/super-api";
 
 const client = await SuperApiClient.create({
-  baseUrl: "https://super-api.geoffsee.com",
+  baseUrl: "https://console.super-api.geoffsee.com",
   token: process.env.SUPER_API_TOKEN, // sapi_... PAT or OAuth 2.1 Bearer token
 });
 
@@ -56,7 +128,7 @@ import os
 from super_api_sdk import FfiSdkError, SuperApiClient
 
 client = SuperApiClient(
-    "https://super-api.geoffsee.com",
+    "https://console.super-api.geoffsee.com",
     token=os.environ["SUPER_API_TOKEN"],
 )
 
@@ -81,7 +153,7 @@ except FfiSdkError.Forbidden as err:
 
 ```go
 client, err := superapi.NewClient(superapi.Config{
-    BaseURL: "https://super-api.geoffsee.com",
+    BaseURL: "https://console.super-api.geoffsee.com",
     Token:   os.Getenv("SUPER_API_TOKEN"),
 })
 if err != nil {
@@ -108,7 +180,7 @@ if _, err := client.CreateProject("Core API", ""); err != nil {
 use super_api_sdk::{ClientConfig, CreateProjectRequest, DenyReason, FlowRequest, SuperApiClient};
 
 let client = SuperApiClient::new(
-    ClientConfig::new("https://super-api.geoffsee.com")
+    ClientConfig::new("https://console.super-api.geoffsee.com")
         .with_token(std::env::var("SUPER_API_TOKEN")?),
 )?;
 
@@ -128,7 +200,7 @@ if let Err(err) = client.create_project(&CreateProjectRequest { id: None, name: 
 import com.geoffsee.superapi.SuperApiClient
 
 SuperApiClient(
-    baseUrl = "https://super-api.geoffsee.com",
+    baseUrl = "https://console.super-api.geoffsee.com",
     token = System.getenv("SUPER_API_TOKEN"),
 ).use { client ->
     val status = client.invokeFlow("GET", "/status")
@@ -144,7 +216,7 @@ SuperApiClient(
 require "super_api_sdk"
 
 client = SuperApi::Client.new(
-  base_url: "https://super-api.geoffsee.com",
+  base_url: "https://console.super-api.geoffsee.com",
   token: ENV.fetch("SUPER_API_TOKEN")
 )
 
@@ -167,7 +239,7 @@ puts "Tier: #{list.tier} | Tools: #{tools.map(&:name).join(', ')} | Status: #{st
 
 ---
 
-## Installation
+## SDK Installation
 
 All packages are published automatically by GitHub Actions on every release tag (`v*.*.*`).
 
@@ -178,7 +250,7 @@ npm install @geoffsee/super-api
 ```
 
 ### Python
-Download the wheel from [GitHub Releases](https://github.com/geoffsee/super-api-sdk/releases):
+Download the wheel from [GitHub Releases](https://github.com/geoffsee/super-api/releases):
 ```sh
 pip install super_api_sdk-0.1.0-py3-none-any.whl
 ```
@@ -187,7 +259,7 @@ pip install super_api_sdk-0.1.0-py3-none-any.whl
 ```kotlin
 repositories {
     maven {
-        url = uri("https://maven.pkg.github.com/geoffsee/super-api-sdk")
+        url = uri("https://maven.pkg.github.com/geoffsee/super-api")
         credentials {
             username = project.findProperty("gpr.user") as String? ?: System.getenv("GITHUB_ACTOR")
             password = project.findProperty("gpr.key") as String? ?: System.getenv("GITHUB_TOKEN")
@@ -209,18 +281,18 @@ end
 ### Rust (`Cargo.toml`)
 ```toml
 [dependencies]
-super-api-sdk = { git = "https://github.com/geoffsee/super-api-sdk", tag = "v0.1.0" }
+super-api-sdk = { git = "https://github.com/geoffsee/super-api", tag = "v0.1.0" }
 ```
 
 ### Go
 ```sh
-go get github.com/geoffsee/super-api-sdk/packages/go@v0.1.0
+go get github.com/geoffsee/super-api/packages/go@v0.1.0
 ```
 
 ---
 
 <details>
-<summary><strong>Contributing &amp; Building from Source</strong></summary>
+<summary><strong>Contributing &amp; Building the SDK from Source</strong></summary>
 
 All six language SDKs wrap a single Rust core (`crates/core`) via UniFFI (`crates/ffi` for Python, Kotlin, Ruby), C-ABI (`crates/ffi` for Go), NAPI-RS (`crates/napi`), and `wasm-bindgen` (`crates/wasm`).
 
