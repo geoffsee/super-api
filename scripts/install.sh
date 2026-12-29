@@ -41,7 +41,7 @@ validate_repo() {
     awk 'BEGIN { exit !(ARGV[1] ~ /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/) }' "$1" \
         || err "invalid repository format: $1 (expected owner/repo)"
     case "$1" in
-        *..* | ./* | */. | */../*)
+        *..* | ./* | */.)
             err "invalid repository format: $1"
             ;;
     esac
