@@ -1,4 +1,4 @@
-package com.geoffsee.superapi
+package cloud.superapi
 
 import uniffi.super_api_sdk_ffi.FfiClientConfig
 import uniffi.super_api_sdk_ffi.FfiCreatedInvite

@@ -1,20 +1,20 @@
-# Install super-api-ctl on Windows from public GitHub Releases (https://github.com/geoffsee/super-api).
+# Install super-api-ctl on Windows from public GitHub Releases (https://github.com/super-api-cloud/super-api).
 #
 # Usage:
-#   irm https://raw.githubusercontent.com/geoffsee/super-api/main/scripts/install.ps1 | iex
-#   irm https://github.com/geoffsee/super-api/releases/latest/download/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/super-api-cloud/super-api/main/scripts/install.ps1 | iex
+#   irm https://github.com/super-api-cloud/super-api/releases/latest/download/install.ps1 | iex
 #
 # Optional environment variables:
 #   SUPER_API_CTL_VERSION      Release tag to install (e.g. v0.1.0; default: latest)
 #   SUPER_API_CTL_INSTALL_DIR  Destination directory (default: $env:LOCALAPPDATA\super-api\bin)
-#   SUPER_API_CTL_REPO         GitHub owner/repo override (default: geoffsee/super-api)
+#   SUPER_API_CTL_REPO         GitHub owner/repo override (default: super-api-cloud/super-api)
 
 $ErrorActionPreference = "Stop"
 
 # Ensure TLS 1.2+ on Windows PowerShell 5.1.
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-$Repo = if ($env:SUPER_API_CTL_REPO) { $env:SUPER_API_CTL_REPO } else { "geoffsee/super-api" }
+$Repo = if ($env:SUPER_API_CTL_REPO) { $env:SUPER_API_CTL_REPO } else { "super-api-cloud/super-api" }
 $Version = if ($env:SUPER_API_CTL_VERSION) { $env:SUPER_API_CTL_VERSION } else { "latest" }
 $InstallDir = if ($env:SUPER_API_CTL_INSTALL_DIR) { $env:SUPER_API_CTL_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "super-api\bin" }
 $BinName = "super-api-ctl.exe"

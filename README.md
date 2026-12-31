@@ -10,7 +10,7 @@ This is the official public distribution repository for:
 
 ## Install `super-api-ctl` CLI
 
-Prebuilt binaries with SHA-256 verification are published to [GitHub Releases](https://github.com/geoffsee/super-api/releases).
+Prebuilt binaries with SHA-256 verification are published to [GitHub Releases](https://github.com/super-api-cloud/super-api/releases).
 
 ### macOS & Linux (`bash`)
 
@@ -90,7 +90,7 @@ Call your gateway's aggregated APIs, invoke remote MCP tools, and manage project
 ### TypeScript / JavaScript (Node, Bun, Cloudflare Workers, Browsers)
 
 ```ts
-import { SuperApiClient, SuperApiError } from "@geoffsee/super-api";
+import { SuperApiClient, SuperApiError } from "@super-api/super-api";
 
 const client = await SuperApiClient.create({
   baseUrl: "https://console.super-api.cloud",
@@ -196,7 +196,7 @@ if let Err(err) = client.create_project(&CreateProjectRequest { id: None, name: 
 ### Kotlin / JVM
 
 ```kotlin
-import com.geoffsee.superapi.SuperApiClient
+import cloud.superapi.SuperApiClient
 
 SuperApiClient(
     baseUrl = "https://console.super-api.cloud",
@@ -244,12 +244,12 @@ All packages are published automatically by GitHub Actions on every release tag 
 
 ### TypeScript / JavaScript (`npm` / `bun`)
 ```sh
-echo "@geoffsee:registry=https://npm.pkg.github.com" >> .npmrc
-npm install @geoffsee/super-api
+echo "@super-api:registry=https://npm.pkg.github.com" >> .npmrc
+npm install @super-api/super-api
 ```
 
 ### Python
-Download the wheel from [GitHub Releases](https://github.com/geoffsee/super-api/releases):
+Download the wheel from [GitHub Releases](https://github.com/super-api-cloud/super-api/releases):
 ```sh
 pip install super_api_sdk-0.1.0-py3-none-any.whl
 ```
@@ -258,7 +258,7 @@ pip install super_api_sdk-0.1.0-py3-none-any.whl
 ```kotlin
 repositories {
     maven {
-        url = uri("https://maven.pkg.github.com/geoffsee/super-api")
+        url = uri("https://maven.pkg.github.com/super-api-cloud/super-api")
         credentials {
             username = project.findProperty("gpr.user") as String? ?: System.getenv("GITHUB_ACTOR")
             password = project.findProperty("gpr.key") as String? ?: System.getenv("GITHUB_TOKEN")
@@ -266,13 +266,13 @@ repositories {
     }
 }
 dependencies {
-    implementation("com.geoffsee:super-api-sdk:0.1.0")
+    implementation("cloud.superapi:super-api-sdk:0.1.0")
 }
 ```
 
 ### Ruby (`Gemfile`)
 ```ruby
-source "https://rubygems.pkg.github.com/geoffsee" do
+source "https://rubygems.pkg.github.com/super-api-cloud" do
   gem "super_api_sdk", "~> 0.1.0"
 end
 ```
@@ -280,12 +280,12 @@ end
 ### Rust (`Cargo.toml`)
 ```toml
 [dependencies]
-super-api-sdk = { git = "https://github.com/geoffsee/super-api", tag = "v0.1.0" }
+super-api-sdk = { git = "https://github.com/super-api-cloud/super-api", tag = "v0.1.0" }
 ```
 
 ### Go
 ```sh
-go get github.com/geoffsee/super-api/packages/go@v0.1.0
+go get github.com/super-api-cloud/super-api/packages/go@v0.1.0
 ```
 
 ---

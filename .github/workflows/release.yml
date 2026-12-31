@@ -60,14 +60,14 @@ jobs:
         with:
           node-version: "22"
           registry-url: "https://npm.pkg.github.com"
-          scope: "@geoffsee"
+          scope: "@super-api"
 
       - uses: actions/download-artifact@v4
         with:
           pattern: native-*
           path: packages/typescript/napi-pkg
 
-      - name: Build Wasm + TypeScript and publish @geoffsee/super-api to GitHub Packages
+      - name: Build Wasm + TypeScript and publish @super-api/super-api to GitHub Packages
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -143,7 +143,7 @@ jobs:
           cp native-artifacts/native-linux-x86_64/libsuper_api_sdk_ffi.so packages/ruby/lib/super_api_sdk/
           cd packages/ruby
           gem build super_api_sdk.gemspec
-          gem push --host https://rubygems.pkg.github.com/geoffsee super_api_sdk-*.gem
+          gem push --host https://rubygems.pkg.github.com/super-api-cloud super_api_sdk-*.gem
 
   publish-github-release:
     needs: build-native

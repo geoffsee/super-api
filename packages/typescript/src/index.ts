@@ -281,7 +281,7 @@ export class SuperApiClient {
     );
   }
 
-  mcpInitialize(clientName = "@geoffsee/super-api", clientVersion = "0.1.0"): Promise<McpInitializeResult> {
+  mcpInitialize(clientName = "@super-api/super-api", clientVersion = "0.1.0"): Promise<McpInitializeResult> {
     return wrapJson(this.raw.mcpInitialize(clientName, clientVersion));
   }
 

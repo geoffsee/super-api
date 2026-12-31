@@ -3,7 +3,7 @@ plugins {
     `maven-publish`
 }
 
-group = "com.geoffsee"
+group = "cloud.superapi"
 version = System.getenv("SDK_VERSION")?.removePrefix("v") ?: "0.1.0"
 
 repositories {
@@ -27,7 +27,7 @@ publishing {
             pom {
                 name.set("super-api-sdk")
                 description.set("Kotlin/JVM SDK for super-api backed by the shared Rust core via UniFFI")
-                url.set("https://github.com/geoffsee/super-api")
+                url.set("https://github.com/super-api-cloud/super-api")
                 licenses {
                     license {
                         name.set("MIT License")
@@ -40,7 +40,7 @@ publishing {
     repositories {
         maven {
             name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/geoffsee/super-api")
+            url = uri("https://maven.pkg.github.com/super-api-cloud/super-api")
             credentials {
                 username = System.getenv("GITHUB_ACTOR") ?: ""
                 password = System.getenv("GITHUB_TOKEN") ?: ""

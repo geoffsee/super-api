@@ -12,8 +12,8 @@ requires-python = ">=3.10"
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/geoffsee/super-api"
-Repository = "https://github.com/geoffsee/super-api"
+Homepage = "https://github.com/super-api-cloud/super-api"
+Repository = "https://github.com/super-api-cloud/super-api"
 
 [tool.setuptools.packages.find]
 where = ["src"]

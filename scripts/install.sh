@@ -1,18 +1,18 @@
 #!/bin/sh
-# Install super-api-ctl from public GitHub Releases (https://github.com/geoffsee/super-api).
+# Install super-api-ctl from public GitHub Releases (https://github.com/super-api-cloud/super-api).
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/geoffsee/super-api/main/scripts/install.sh | sh
-#   curl -fsSL https://github.com/geoffsee/super-api/releases/latest/download/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/super-api-cloud/super-api/main/scripts/install.sh | sh
+#   curl -fsSL https://github.com/super-api-cloud/super-api/releases/latest/download/install.sh | sh
 #
 # Optional environment variables:
 #   SUPER_API_CTL_VERSION      Release tag to install (e.g. v0.1.0; default: latest)
 #   SUPER_API_CTL_INSTALL_DIR  Destination directory (default: $HOME/.local/bin)
-#   SUPER_API_CTL_REPO         GitHub owner/repo override (default: geoffsee/super-api)
+#   SUPER_API_CTL_REPO         GitHub owner/repo override (default: super-api-cloud/super-api)
 
 set -eu
 
-REPO="${SUPER_API_CTL_REPO:-geoffsee/super-api}"
+REPO="${SUPER_API_CTL_REPO:-super-api-cloud/super-api}"
 VERSION="${SUPER_API_CTL_VERSION:-latest}"
 INSTALL_DIR="${SUPER_API_CTL_INSTALL_DIR:-${HOME}/.local/bin}"
 BIN_NAME="super-api-ctl"
