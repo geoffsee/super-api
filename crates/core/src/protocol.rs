@@ -692,7 +692,7 @@ mod tests {
         headers.insert(
             String::from("www-authenticate"),
             String::from(
-                r#"Bearer realm="restricted", error="invalid_token", error_description="expired", resource_metadata="https://super-api.geoffsee.com/.well-known/oauth-protected-resource""#,
+                r#"Bearer realm="restricted", error="invalid_token", error_description="expired", resource_metadata="https://console.super-api.cloud/.well-known/oauth-protected-resource""#,
             ),
         );
         let err = decode_api_error(&HttpResponseData {
@@ -709,7 +709,7 @@ mod tests {
                 assert_eq!(ch.error.as_deref(), Some("invalid_token"));
                 assert_eq!(
                     ch.resource_metadata.as_deref(),
-                    Some("https://super-api.geoffsee.com/.well-known/oauth-protected-resource")
+                    Some("https://console.super-api.cloud/.well-known/oauth-protected-resource")
                 );
             }
             other => panic!("unexpected error: {other:?}"),
@@ -730,14 +730,14 @@ mod tests {
     #[test]
     fn builds_escaped_urls_and_mcp_headers() {
         let cfg = NormalizedConfig::try_from_config(
-            &ClientConfig::new("https://super-api.geoffsee.com/").with_token("sapi_test_123"),
+            &ClientConfig::new("https://console.super-api.cloud/").with_token("sapi_test_123"),
         )
         .expect("valid config");
 
         let req = build_get_project_api_request(&cfg, "proj/1", "api 2").expect("request");
         assert_eq!(
             req.url,
-            "https://super-api.geoffsee.com/api/projects/proj%2F1/apis/api%202"
+            "https://console.super-api.cloud/api/projects/proj%2F1/apis/api%202"
         );
         assert_eq!(
             req.headers.get("authorization").map(String::as_str),
@@ -745,7 +745,7 @@ mod tests {
         );
 
         let mcp = build_mcp_list_tools_request(&cfg).expect("mcp request");
-        assert_eq!(mcp.url, "https://super-api.geoffsee.com/mcp");
+        assert_eq!(mcp.url, "https://console.super-api.cloud/mcp");
         assert_eq!(
             mcp.headers.get("mcp-protocol-version").map(String::as_str),
             Some(DEFAULT_MCP_PROTOCOL_VERSION)

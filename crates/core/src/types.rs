@@ -8,7 +8,7 @@ use serde_json::Value;
 /// Configuration for connecting to a `super-api` gateway deployment.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClientConfig {
-    /// Base origin of the `super-api` deployment (for example, `"https://super-api.geoffsee.com"`).
+    /// Base origin of the `super-api` deployment (for example, `"https://console.super-api.cloud"`).
     pub base_url: String,
     /// Optional Bearer credential (`sapi_...` personal access token or OAuth 2.1 access token).
     #[serde(default)]

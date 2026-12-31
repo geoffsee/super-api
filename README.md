@@ -1,6 +1,6 @@
 # SUPER-API CLI & Polyglot SDK
 
-**One CLI + six language SDKs for [SUPER-API](https://console.super-api.geoffsee.com).**
+**One CLI + six language SDKs for [SUPER-API](https://console.super-api.cloud).**
 
 This is the official public distribution repository for:
 1. **`super-api-ctl`** — Prebuilt cross-platform CLI binaries (`macOS`, `Linux`, `Windows`) for authenticating (`auth login`/`whoami`/`logout`), scaffolding declarative manifests (`init`), validating and previewing remote drift (`validate`/`diff`), idempotently syncing manifests to the Control Plane (`sync`), and pulling live Console state back into Git (`pull`).
@@ -15,19 +15,19 @@ Prebuilt binaries with SHA-256 verification are published to [GitHub Releases](h
 ### macOS & Linux (`bash`)
 
 ```sh
-curl -fsSL https://install.super-api.geoffsee.com/install.sh | bash
+curl -fsSL https://install.super-api.net/install.sh | bash
 ```
 
 Or pin a specific release:
 
 ```sh
-curl -fsSL https://install.super-api.geoffsee.com/install.sh | bash -s -- v0.1.0
+curl -fsSL https://install.super-api.net/install.sh | bash -s -- v0.1.0
 ```
 
 ### Windows (PowerShell)
 
 ```powershell
-irm https://install.super-api.geoffsee.com/install.ps1 | iex
+irm https://install.super-api.net/install.ps1 | iex
 ```
 
 ### Supported Targets
@@ -93,7 +93,7 @@ Call your gateway's aggregated APIs, invoke remote MCP tools, and manage project
 import { SuperApiClient, SuperApiError } from "@geoffsee/super-api";
 
 const client = await SuperApiClient.create({
-  baseUrl: "https://console.super-api.geoffsee.com",
+  baseUrl: "https://console.super-api.cloud",
   token: process.env.SUPER_API_TOKEN, // sapi_... PAT or OAuth 2.1 Bearer token
 });
 
@@ -127,7 +127,7 @@ import os
 from super_api_sdk import FfiSdkError, SuperApiClient
 
 client = SuperApiClient(
-    "https://console.super-api.geoffsee.com",
+    "https://console.super-api.cloud",
     token=os.environ["SUPER_API_TOKEN"],
 )
 
@@ -152,7 +152,7 @@ except FfiSdkError.Forbidden as err:
 
 ```go
 client, err := superapi.NewClient(superapi.Config{
-    BaseURL: "https://console.super-api.geoffsee.com",
+    BaseURL: "https://console.super-api.cloud",
     Token:   os.Getenv("SUPER_API_TOKEN"),
 })
 if err != nil {
@@ -179,7 +179,7 @@ if _, err := client.CreateProject("Core API", ""); err != nil {
 use super_api_sdk::{ClientConfig, CreateProjectRequest, DenyReason, FlowRequest, SuperApiClient};
 
 let client = SuperApiClient::new(
-    ClientConfig::new("https://console.super-api.geoffsee.com")
+    ClientConfig::new("https://console.super-api.cloud")
         .with_token(std::env::var("SUPER_API_TOKEN")?),
 )?;
 
@@ -199,7 +199,7 @@ if let Err(err) = client.create_project(&CreateProjectRequest { id: None, name: 
 import com.geoffsee.superapi.SuperApiClient
 
 SuperApiClient(
-    baseUrl = "https://console.super-api.geoffsee.com",
+    baseUrl = "https://console.super-api.cloud",
     token = System.getenv("SUPER_API_TOKEN"),
 ).use { client ->
     val status = client.invokeFlow("GET", "/status")
@@ -215,7 +215,7 @@ SuperApiClient(
 require "super_api_sdk"
 
 client = SuperApi::Client.new(
-  base_url: "https://console.super-api.geoffsee.com",
+  base_url: "https://console.super-api.cloud",
   token: ENV.fetch("SUPER_API_TOKEN")
 )
 
