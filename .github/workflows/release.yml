@@ -60,14 +60,14 @@ jobs:
         with:
           node-version: "22"
           registry-url: "https://npm.pkg.github.com"
-          scope: "@super-api"
+          scope: "@super.api"
 
       - uses: actions/download-artifact@v4
         with:
           pattern: native-*
           path: packages/typescript/napi-pkg
 
-      - name: Build Wasm + TypeScript and publish @super-api/super-api to GitHub Packages
+      - name: Build Wasm + TypeScript and publish @super.api/super-api to GitHub Packages
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

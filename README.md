@@ -90,7 +90,7 @@ Call your gateway's aggregated APIs, invoke remote MCP tools, and manage project
 ### TypeScript / JavaScript (Node, Bun, Cloudflare Workers, Browsers)
 
 ```ts
-import { SuperApiClient, SuperApiError } from "@super-api/super-api";
+import { SuperApiClient, SuperApiError } from "@super.api/super-api";
 
 const client = await SuperApiClient.create({
   baseUrl: "https://console.super-api.cloud",
@@ -244,8 +244,8 @@ All packages are published automatically by GitHub Actions on every release tag 
 
 ### TypeScript / JavaScript (`npm` / `bun`)
 ```sh
-echo "@super-api:registry=https://npm.pkg.github.com" >> .npmrc
-npm install @super-api/super-api
+echo "@super.api:registry=https://npm.pkg.github.com" >> .npmrc
+npm install @super.api/super-api
 ```
 
 ### Python

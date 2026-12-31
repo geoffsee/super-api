@@ -1,5 +1,5 @@
 {
-  "name": "@super-api/super-api",
+  "name": "@super.api/super-api",
   "version": "0.1.0",
   "description": "TypeScript/JavaScript SDK for super-api backed by the shared Rust core (NAPI-RS + WebAssembly)",
   "license": "MIT",
